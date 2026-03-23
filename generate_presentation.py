@@ -127,6 +127,73 @@ class BertPDF(FPDF):
             y += 11
 
 
+    def album_page_slide(self, title, images, labels=None):
+        """Create an album page mockup with NFT sticker images in a grid."""
+        self.add_page()
+        self.slide_bg(r=12, g=12, b=20)
+        self.accent_bar()
+        # Title
+        self.set_font("Helvetica", "B", 28)
+        self.set_text_color(255, 165, 0)
+        self.set_xy(20, 10)
+        self.cell(257, 14, title, new_x="LMARGIN", new_y="NEXT")
+        self.set_fill_color(255, 165, 0)
+        self.rect(20, 28, 40, 2, "F")
+
+        # Album page background (cream/parchment feel)
+        page_x, page_y = 28, 35
+        page_w, page_h = 241, 152
+        self.set_fill_color(35, 33, 48)
+        self.rect(page_x, page_y, page_w, page_h, "F")
+        # Inner border
+        self.set_draw_color(255, 165, 0)
+        self.set_line_width(0.8)
+        self.rect(page_x + 2, page_y + 2, page_w - 4, page_h - 4)
+
+        # Grid layout: 2 rows x 4 cols
+        cols, rows = 4, 2
+        margin = 8
+        gap = 6
+        cell_w = (page_w - 2 * margin - (cols - 1) * gap) / cols
+        cell_h = (page_h - 2 * margin - (rows - 1) * gap) / rows
+        img_size = min(cell_w - 4, cell_h - 12)
+
+        for idx, img_path in enumerate(images[:cols * rows]):
+            row_i = idx // cols
+            col_i = idx % cols
+            cx = page_x + margin + col_i * (cell_w + gap)
+            cy = page_y + margin + row_i * (cell_h + gap)
+
+            # Sticker card background
+            self.set_fill_color(25, 24, 38)
+            self.rect(cx, cy, cell_w, cell_h, "F")
+            # Card border
+            self.set_draw_color(80, 75, 100)
+            self.set_line_width(0.4)
+            self.rect(cx, cy, cell_w, cell_h)
+
+            # Image centered in card
+            img_x = cx + (cell_w - img_size) / 2
+            img_y = cy + 2
+            try:
+                self.image(img_path, img_x, img_y, img_size, img_size)
+            except Exception:
+                pass
+
+            # Label below image
+            if labels and idx < len(labels):
+                self.set_font("Helvetica", "", 7)
+                self.set_text_color(180, 175, 200)
+                self.set_xy(cx, cy + cell_h - 10)
+                self.cell(cell_w, 8, labels[idx], align="C")
+
+        # Page label at bottom
+        self.set_font("Helvetica", "I", 10)
+        self.set_text_color(120, 120, 140)
+        self.set_xy(page_x, page_y + page_h + 2)
+        self.cell(page_w, 6, "Each sticker is a real compressed NFT (cNFT) in your Solana wallet", align="C")
+
+
 def main():
     pdf = BertPDF()
 
@@ -180,7 +247,31 @@ def main():
         "Collected stickers show full art, uncollected are silhouettes",
     ])
 
-    # Slide 6: Completion Rewards
+    # Slide 6: Album Page Mockup
+    nft_dir = "/opt/BertBot/nft_refs"
+    album_images = [
+        f"{nft_dir}/1433.png",   # Robot
+        f"{nft_dir}/636.png",    # Male w/ Birdie
+        f"{nft_dir}/1054.png",   # Skeleton
+        f"{nft_dir}/1992.png",   # Zombie
+        f"{nft_dir}/1955.png",   # Gold
+        f"{nft_dir}/723.png",    # Female
+        f"{nft_dir}/1099.png",   # Male
+        f"{nft_dir}/1762.png",   # Male
+    ]
+    album_labels = [
+        "#1433 Robot",
+        "#636 Male",
+        "#1054 Skeleton",
+        "#1992 Zombie",
+        "#1955 Gold",
+        "#723 Female",
+        "#1099 Male",
+        "#1762 Male",
+    ]
+    pdf.album_page_slide("Album Page Preview", album_images, album_labels)
+
+    # Slide 7: Completion Rewards
     pdf.content_slide("Completion Rewards", [
         "Complete a themed page  -->  earn a unique Page Trophy cNFT",
         "Each trophy has custom art matching the page theme",
@@ -237,7 +328,7 @@ def main():
         "Bert Sticker Album  --  coming soon to Solana\n\nDr_InkerLABS"
     )
 
-    output = "/opt/BertBot/docs/superpowers/specs/Bert-Sticker-Album-Pitch.pdf"
+    output = "/opt/thelegacyofbert/Bert-Sticker-Album-Pitch.pdf"
     pdf.output(output)
     print(f"PDF saved to {output}")
 
